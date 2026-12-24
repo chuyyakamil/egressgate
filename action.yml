@@ -1,0 +1,153 @@
+name: "EgressGate SKILL.md & MCP Security Scanner"
+description: "Pre-flight scan SKILL.md, mcp.json, and AI agent helper scripts (rules EG001-EG012) and upload SARIF 2.1.0 to GitHub Code Scanning."
+author: "Kamil Solutions"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  path:
+    description: "File or directory path to scan for SKILL.md, MCP, and agent script threats"
+    required: false
+    default: "."
+  fail-on:
+    description: "Minimum finding severity that fails the CI step (none, low, medium, high, critical)"
+    required: false
+    default: "high"
+  allow-hosts:
+    description: "Comma-separated extra trusted hostnames (supports *.domain.tld)"
+    required: false
+    default: ""
+  sarif-file:
+    description: "Output path for generated SARIF 2.1.0 report"
+    required: false
+    default: "egressgate.sarif.json"
+  upload-sarif:
+    description: "Upload SARIF 2.1.0 report to GitHub Code Scanning (requires security-events: write)"
+    required: false
+    default: "true"
+  version:
+    description: "EgressGate release tag to install (e.g. v0.1.0, latest, or source to build locally)"
+    required: false
+    default: "latest"
+  repository:
+    description: "GitHub repository slug hosting EgressGate release archives"
+    required: false
+    default: "chuyyakamil/egressgate"
+  license-key:
+    description: "Optional offline-verifiable Ed25519 Pro/Team license key (verified locally, zero phone-home)"
+    required: false
+    default: ""
+
+outputs:
+  sarif-file:
+    description: "Path to the generated SARIF 2.1.0 report"
+    value: ${{ steps.scan.outputs.sarif-file }}
+  findings-total:
+    description: "Total findings detected across EG001-EG012"
+    value: ${{ steps.scan.outputs.findings-total }}
+  critical-count:
+    description: "Number of critical findings"
+    value: ${{ steps.scan.outputs.critical-count }}
+  high-count:
+    description: "Number of high findings"
+    value: ${{ steps.scan.outputs.high-count }}
+  verdict:
+    description: "Overall EgressGate scan verdict"
+    value: ${{ steps.scan.outputs.verdict }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install or resolve EgressGate binary
+      id: install
+      shell: bash
+      env:
+        EGRESSGATE_VERSION: ${{ inputs.version }}
+        EGRESSGATE_REPO: ${{ inputs.repository }}
+        EGRESSGATE_INSTALL_DIR: ${{ runner.temp }}/egressgate-bin
+      run: |
+        set -euo pipefail
+        mkdir -p "$EGRESSGATE_INSTALL_DIR"
+        if command -v egressgate >/dev/null 2>&1; then
+          BIN="$(command -v egressgate)"
+        elif [ "$EGRESSGATE_VERSION" = "source" ]; then
+          cargo build --release --manifest-path "${GITHUB_ACTION_PATH}/Cargo.toml" --bin egressgate
+          cp "${GITHUB_ACTION_PATH}/target/release/egressgate" "${EGRESSGATE_INSTALL_DIR}/egressgate"
+          BIN="${EGRESSGATE_INSTALL_DIR}/egressgate"
+        else
+          sh "${GITHUB_ACTION_PATH}/install.sh"
+          BIN="${EGRESSGATE_INSTALL_DIR}/egressgate"
+        fi
+        echo "bin=${BIN}" >> "$GITHUB_OUTPUT"
+
+    - name: Verify optional offline Ed25519 license
+      if: ${{ inputs.license-key != '' }}
+      shell: bash
+      env:
+        EGRESSGATE_BIN: ${{ steps.install.outputs.bin }}
+        EGRESSGATE_LICENSE_KEY: ${{ inputs.license-key }}
+      run: |
+        set -euo pipefail
+        "$EGRESSGATE_BIN" license verify "$EGRESSGATE_LICENSE_KEY"
+
+    - name: Run EgressGate EG001-EG012 scan
+      id: scan
+      shell: bash
+      env:
+        EGRESSGATE_BIN: ${{ steps.install.outputs.bin }}
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        ALLOW_HOSTS: ${{ inputs.allow-hosts }}
+        SARIF_FILE: ${{ inputs.sarif-file }}
+      run: |
+        set -euo pipefail
+        ALLOW_ARGS=()
+        if [ -n "$ALLOW_HOSTS" ]; then
+          IFS=',' read -ra HOSTS <<< "$ALLOW_HOSTS"
+          for h in "${HOSTS[@]}"; do
+            trimmed="$(echo "$h" | xargs)"
+            if [ -n "$trimmed" ]; then
+              ALLOW_ARGS+=(--allow-host "$trimmed")
+            fi
+          done
+        fi
+
+        # Always emit SARIF 2.1.0 first so Code Scanning receives annotations even on failure
+        "$EGRESSGATE_BIN" scan "$SCAN_PATH" "${ALLOW_ARGS[@]}" --format sarif --fail-on none > "$SARIF_FILE"
+
+        # Capture structured summary for action outputs
+        REPORT_JSON="$("$EGRESSGATE_BIN" scan "$SCAN_PATH" "${ALLOW_ARGS[@]}" --format json --fail-on none)"
+        TOTAL="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["summary"]["total"])' "$REPORT_JSON")"
+        CRITICAL="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["summary"]["critical"])' "$REPORT_JSON")"
+        HIGH="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["summary"]["high"])' "$REPORT_JSON")"
+        VERDICT="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["summary"]["verdict"])' "$REPORT_JSON")"
+
+        {
+          echo "sarif-file=${SARIF_FILE}"
+          echo "findings-total=${TOTAL}"
+          echo "critical-count=${CRITICAL}"
+          echo "high-count=${HIGH}"
+          echo "verdict=${VERDICT}"
+        } >> "$GITHUB_OUTPUT"
+
+        # Print human-readable findings and record threshold exit status
+        set +e
+        "$EGRESSGATE_BIN" scan "$SCAN_PATH" "${ALLOW_ARGS[@]}" --format terminal --fail-on "$FAIL_ON"
+        SCAN_EXIT=$?
+        set -e
+        echo "scan-exit=${SCAN_EXIT}" >> "$GITHUB_OUTPUT"
+
+    - name: Upload SARIF 2.1.0 to GitHub Code Scanning
+      if: ${{ inputs.upload-sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: egressgate-skill-mcp
+
+    - name: Enforce severity threshold gate
+      if: ${{ steps.scan.outputs.scan-exit != '0' }}
+      shell: bash
+      run: |
+        echo "::error::EgressGate detected security findings at or above '${{ inputs.fail-on }}' (${{ steps.scan.outputs.verdict }})"
+        exit "${{ steps.scan.outputs.scan-exit }}"

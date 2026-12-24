@@ -10,13 +10,15 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["Kamil Solutions <kamil228778@gmail.com>"]
-repository = "https://github.com/chuyyakamil/egressgate"
 homepage = "https://egressgate.kamilsolutions.live"
+repository = "https://github.com/chuyyakamil/egressgate"
 description = "Zero-secret egress firewall, LLM USD spend breaker, and SKILL.md/MCP infostealer scanner for AI coding agents"
 
 [workspace.dependencies]
 anyhow = "1.0"
+aws-lc-rs = "1.20"
 axum = "0.8"
+base64 = "0.22"
 bytes = "1.9"
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "env"] }

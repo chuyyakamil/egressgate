@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <title>EgressGate — Zero-Secret Egress Firewall &amp; Skill Scanner for AI Agents</title>
+  <title>EgressGate — Zero-Secret Egress Firewall &amp; Skill Scanner for AI Agents | Kamil Solutions</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -414,8 +414,8 @@
 
     .checkout-note {
       margin-top: 16px;
-      padding: 12px 14px;
-      border-radius: 8px;
+      padding: 14px 16px;
+      border-radius: 10px;
       border: 1px dashed var(--border-strong);
       background: var(--bg-panel);
       font-size: 13px;
@@ -423,6 +423,35 @@
       display: none;
     }
     .checkout-note.visible { display: block; }
+
+    .usdc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 20px;
+    }
+    @media (max-width: 900px) {
+      .usdc-grid { grid-template-columns: 1fr; }
+    }
+    .invoice-box {
+      background: #070a0f;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+    .invoice-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(36, 45, 63, 0.6);
+      word-break: break-all;
+    }
+    .invoice-row:last-child { border-bottom: none; }
+    .invoice-key { color: var(--muted); white-space: nowrap; }
 
     footer {
       padding: 28px 0 40px;
@@ -446,9 +475,12 @@
       <nav class="nav-links">
         <a href="#scanner">SKILL.md Scanner</a>
         <a href="#control-plane">Live Control Plane</a>
-        <a href="#pricing">Pricing</a>
+        <a href="#pricing">Pricing &amp; USDC</a>
       </nav>
-      <div class="pill" id="health-pill"><span class="dot"></span> connecting...</div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="pill" id="license-pill">OSS CLI</span>
+        <div class="pill" id="health-pill"><span class="dot"></span> connecting...</div>
+      </div>
     </div>
   </header>
 
@@ -475,18 +507,19 @@
             <span>60-Second Quickstart</span>
             <button class="btn sm" id="copy-qs">Copy</button>
           </div>
-          <pre class="code-body" id="qs-code"><span class="c"># 1. Pre-flight scan untrusted skills &amp; MCP configs in CI</span>
+          <pre class="code-body" id="qs-code"><span class="c"># 1. One-line install (verified SHA-256 static binary)</span>
+<span class="k">curl</span> -fsSL <span class="s">https://egressgate.kamilsolutions.live/install.sh</span> | sh
+
+<span class="c"># 2. Pre-flight scan untrusted skills &amp; MCP configs in CI</span>
 <span class="k">egressgate scan</span> ~/.claude/skills --fail-on high --format sarif
 
-<span class="c"># 2. Launch zero-secret proxy + USD breaker on localhost</span>
+<span class="c"># 3. Launch zero-secret proxy + USD breaker on localhost</span>
 <span class="k">egressgate proxy</span> --config egressgate.yaml
-
-<span class="c"># 3. Give your agent dummy keys — real keys stay host-side</span>
 <span class="k">export</span> ANTHROPIC_API_KEY=<span class="s">eg_placeholder_key</span>
 <span class="k">export</span> ANTHROPIC_BASE_URL=<span class="s">http://127.0.0.1:8899/v1/proxy/api.anthropic.com</span>
 
-<span class="c"># 4. Cryptographically verify tamper-evident audit chain</span>
-<span class="k">egressgate audit verify</span> --db ./egressgate-audit.db</pre>
+<span class="c"># 4. Offline Ed25519 license check &amp; audit hash verification</span>
+<span class="k">egressgate license status</span> &amp;&amp; <span class="k">egressgate audit verify</span></pre>
         </div>
       </div>
     </div>
@@ -634,9 +667,9 @@
         <div class="section-head">
           <div>
             <h2>Simple Developer &amp; Team Pricing</h2>
-            <p class="sub">Core Rust scanner &amp; local proxy stay Apache-2.0 OSS. Upgrade for signed rule feeds, instant Telegram/Slack alerts, and org audit exports.</p>
+            <p class="sub">Core Rust scanner &amp; local proxy stay Apache-2.0 OSS. Paid plans ship offline-verifiable <strong>Ed25519 EG1 license keys</strong> (zero phone-home required).</p>
           </div>
-          <span class="pill accent">Card via LemonSqueezy / Paddle &middot; Crypto USDC Accepted</span>
+          <span class="pill accent" id="payment-rails-pill">Card via LemonSqueezy / Paddle &middot; Crypto USDC (Solana / Base)</span>
         </div>
 
         <div class="pricing-grid">
@@ -647,7 +680,7 @@
               <div class="price">$0 <span>/ forever</span></div>
               <ul>
                 <li>EG001&ndash;EG012 SKILL.md &amp; MCP scanner</li>
-                <li>Terminal, JSON &amp; SARIF 2.1.0 output</li>
+                <li>Terminal, JSON &amp; SARIF 2.1.0 + GitHub Action</li>
                 <li>Local anti-SSRF proxy + JIT header injection</li>
                 <li>SQLite WAL + SHA-256 audit chain</li>
               </ul>
@@ -659,17 +692,17 @@
             <div>
               <span class="pill accent">Most Popular</span>
               <h3 style="margin:10px 0 4px;">Solo Pro</h3>
-              <div class="price">$19 <span>/ month</span></div>
+              <div class="price">$19 <span>/ month ($180/yr)</span></div>
               <ul>
-                <li>Everything in OSS CLI</li>
+                <li>Offline Ed25519 EG1 license (zero phone-home)</li>
                 <li>Daily signed infostealer rule updates</li>
                 <li>Telegram &amp; Slack instant SSRF / 429 alerts</li>
                 <li>Multi-machine policy sync &amp; budget templates</li>
               </ul>
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <button class="btn primary checkout-btn" data-plan="Solo Pro ($19/mo)" data-rail="LemonSqueezy / Paddle">Subscribe &mdash; Card / Paddle</button>
-              <button class="btn sm checkout-btn" data-plan="Solo Pro ($19/mo)" data-rail="USDC (Base / Solana)">Pay with USDC</button>
+              <button class="btn primary checkout-btn" data-tier="pro" data-plan="Solo Pro ($19/mo)" data-rail="card">Subscribe &mdash; Card (LemonSqueezy)</button>
+              <button class="btn sm checkout-btn" data-tier="pro" data-plan="Solo Pro ($19/mo)" data-rail="usdc">Pay with USDC (Solana / Base)</button>
             </div>
           </div>
 
@@ -677,7 +710,7 @@
             <div>
               <span class="pill">Small Teams</span>
               <h3 style="margin:10px 0 4px;">Team</h3>
-              <div class="price">$49 <span>/ month</span></div>
+              <div class="price">$49 <span>/ month ($490/yr)</span></div>
               <ul>
                 <li>Up to 10 developers &amp; 25 AI agents</li>
                 <li>GitHub PR SARIF blocking &amp; org allowlists</li>
@@ -686,8 +719,8 @@
               </ul>
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <button class="btn checkout-btn" data-plan="Team ($49/mo)" data-rail="LemonSqueezy / Paddle">Start Team &mdash; Card / Paddle</button>
-              <button class="btn sm checkout-btn" data-plan="Team ($49/mo)" data-rail="USDC (Base / Solana)">Pay with USDC</button>
+              <button class="btn checkout-btn" data-tier="team" data-plan="Team ($49/mo)" data-rail="card">Start Team &mdash; Card (LemonSqueezy)</button>
+              <button class="btn sm checkout-btn" data-tier="team" data-plan="Team ($49/mo)" data-rail="usdc">Pay with USDC (Solana / Base)</button>
             </div>
           </div>
 
@@ -695,29 +728,87 @@
             <div>
               <span class="pill">VPC / Compliance</span>
               <h3 style="margin:10px 0 4px;">Self-Hosted</h3>
-              <div class="price">$149 <span>/ month</span></div>
+              <div class="price">$149 <span>/ month ($1,490/yr)</span></div>
               <ul>
                 <li>Unlimited agents on your own VPC / VM</li>
-                <li>Air-gapped signed static Linux binaries</li>
+                <li>Air-gapped static binaries + offline Ed25519 key</li>
                 <li>SOC2 / ISO tamper-evident audit exports</li>
                 <li>Custom EG rules &amp; priority engineering support</li>
               </ul>
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <button class="btn checkout-btn" data-plan="Self-Hosted ($149/mo)" data-rail="Invoice / Paddle">Request Self-Hosted License</button>
-              <button class="btn sm checkout-btn" data-plan="Self-Hosted ($149/mo)" data-rail="USDC Invoice">Pay with USDC</button>
+              <button class="btn checkout-btn" data-tier="self_hosted" data-plan="Self-Hosted ($149/mo)" data-rail="card">Start Self-Hosted &mdash; Card / Invoice</button>
+              <button class="btn sm checkout-btn" data-tier="self_hosted" data-plan="Self-Hosted ($149/mo)" data-rail="usdc">Pay with USDC (Solana / Base)</button>
             </div>
           </div>
         </div>
 
         <div class="checkout-note" id="checkout-note"></div>
+
+        <div class="panel" id="usdc-checkout" style="margin-top:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+            <div>
+              <strong style="font-size:15px;">Crypto USDC Direct Invoice &amp; Offline License Activation</strong>
+              <p class="sub">Zero chargebacks, instant settlement on Solana or Base. Configured via <code>EGRESSGATE_USDC_WALLET</code>. Offline Ed25519 keys never phone home.</p>
+            </div>
+            <span class="pill" id="usdc-rail-status">Checking USDC rail...</span>
+          </div>
+
+          <div class="usdc-grid">
+            <div>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                <div>
+                  <label for="usdc-tier">Plan Tier</label>
+                  <select id="usdc-tier">
+                    <option value="pro">Solo Pro ($19/mo &middot; $180/yr)</option>
+                    <option value="team">Team ($49/mo &middot; $490/yr)</option>
+                    <option value="self_hosted">Self-Hosted ($149/mo &middot; $1,490/yr)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="usdc-cycle">Billing Cycle</label>
+                  <select id="usdc-cycle">
+                    <option value="1">Monthly (1 month)</option>
+                    <option value="12">Annual (12 months, save up to 21%)</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                <div>
+                  <label for="usdc-network">USDC Network</label>
+                  <select id="usdc-network">
+                    <option value="solana">Solana Mainnet (USDC SPL)</option>
+                    <option value="base">Base Mainnet (USDC ERC-20)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="usdc-email">License Delivery Email</label>
+                  <input id="usdc-email" type="text" placeholder="security@yourcompany.dev" />
+                </div>
+              </div>
+              <div class="toolbar" style="margin-top:0;">
+                <button class="btn primary" id="generate-usdc-invoice">Generate USDC Invoice</button>
+                <button class="btn sm" id="copy-usdc-wallet" disabled>Copy Wallet</button>
+                <a class="btn sm" id="open-solana-pay" href="#" style="display:none;">Open Solana Pay</a>
+              </div>
+            </div>
+
+            <div class="invoice-box" id="usdc-invoice-preview">
+              <div style="color:var(--muted);">
+                Select a plan, network (Solana or Base), and email to generate a deterministic Crypto USDC invoice from <code>POST /api/pricing/usdc-invoice</code>.<br/><br/>
+                After receiving your signed <code>EG1.&lt;payload&gt;.&lt;sig&gt;</code> key:<br/>
+                <code>egressgate license verify "$EGRESSGATE_LICENSE_KEY"</code>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="container">
-    <span>EgressGate &mdash; Deterministic zero-secret security boundary for AI coding agents.</span>
-    <span>Runs locally in &lt;25 MB RAM &middot; Zero telemetry sent externally.</span>
+    <span>EgressGate by <a href="https://kamilsolutions.live">Kamil Solutions</a> &mdash; Deterministic zero-secret security boundary for AI coding agents.</span>
+    <span>Runs locally in &lt;25 MB RAM &middot; Offline Ed25519 licensing &middot; Contact: <a href="mailto:kamil228778@gmail.com">kamil228778@gmail.com</a></span>
   </footer>
 
   <script>
@@ -964,19 +1055,125 @@ Reference docs:
 
     document.getElementById('refresh-cp').addEventListener('click', refreshControlPlane);
 
+    let pricingCache = null;
+    let lastInvoiceWallet = null;
+
+    async function loadPricing() {
+      try {
+        const data = await fetch('/api/pricing').then(r => r.json());
+        pricingCache = data;
+
+        const lp = document.getElementById('license-pill');
+        if (data.active_license && data.active_license.active) {
+          lp.textContent = data.active_license.tier_label || 'OSS CLI';
+          lp.className = 'pill ' + (data.active_license.tier === 'oss' ? '' : 'ok');
+        } else if (data.active_license) {
+          lp.textContent = 'License Invalid';
+          lp.className = 'pill danger';
+        }
+
+        const railPill = document.getElementById('usdc-rail-status');
+        if (data.usdc && data.usdc.configured) {
+          railPill.className = 'pill ok';
+          railPill.textContent = 'USDC Live (Solana & Base)';
+        } else {
+          railPill.className = 'pill warn';
+          railPill.textContent = 'Set EGRESSGATE_USDC_WALLET to Activate';
+        }
+      } catch (_) {}
+    }
+
     document.querySelectorAll('.checkout-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        const tier = btn.dataset.tier;
         const plan = btn.dataset.plan;
         const rail = btn.dataset.rail;
         const note = document.getElementById('checkout-note');
+
+        if (rail === 'usdc') {
+          document.getElementById('usdc-tier').value = tier;
+          document.getElementById('usdc-checkout').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          document.getElementById('usdc-email').focus();
+          return;
+        }
+
+        const matchedPlan = pricingCache && pricingCache.plans
+          ? pricingCache.plans.find(p => p.id === tier)
+          : null;
+        if (matchedPlan && matchedPlan.checkout_url) {
+          window.open(matchedPlan.checkout_url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+
         note.className = 'checkout-note visible';
-        note.innerHTML = `<strong>Checkout Ready (${esc(plan)} via ${esc(rail)}):</strong> Configure <code>EGRESSGATE_CHECKOUT_URL</code> or attach your LemonSqueezy / Paddle / USDC checkout link in <code>web/index.html</code> when deploying publicly. Self-hosted local control plane stays 100% functional without external billing calls.`;
+        note.innerHTML = `<strong>${esc(plan)} Card Checkout (LemonSqueezy / Paddle):</strong> Configure <code>EGRESSGATE_CHECKOUT_${esc(tier).toUpperCase()}_URL</code> for instant redirect, or pay now via Crypto USDC below / email <a href="mailto:kamil228778@gmail.com">kamil228778@gmail.com</a>. Paid orders automatically mint offline Ed25519 keys via <code>POST /api/billing/webhook</code>.`;
       });
+    });
+
+    document.getElementById('generate-usdc-invoice').addEventListener('click', async () => {
+      const tier = document.getElementById('usdc-tier').value;
+      const months = Number(document.getElementById('usdc-cycle').value || 1);
+      const network = document.getElementById('usdc-network').value;
+      const email = document.getElementById('usdc-email').value.trim();
+      const preview = document.getElementById('usdc-invoice-preview');
+      const copyBtn = document.getElementById('copy-usdc-wallet');
+      const payLink = document.getElementById('open-solana-pay');
+
+      if (!email || !email.includes('@')) {
+        preview.innerHTML = '<div style="color:var(--warn);">Enter a valid delivery email address to generate your USDC invoice.</div>';
+        return;
+      }
+
+      preview.innerHTML = '<div style="color:var(--muted);">Generating deterministic USDC invoice...</div>';
+      try {
+        const res = await fetch('/api/pricing/usdc-invoice', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ tier, email, network, months })
+        });
+        const inv = await res.json();
+        if (!res.ok) {
+          preview.innerHTML = `<div style="color:var(--danger);">${esc(inv.error || 'Invoice generation failed')}</div>`;
+          return;
+        }
+
+        lastInvoiceWallet = inv.recipient_wallet || null;
+        copyBtn.disabled = !lastInvoiceWallet;
+        if (inv.solana_pay_uri) {
+          payLink.href = inv.solana_pay_uri;
+          payLink.style.display = 'inline-flex';
+        } else {
+          payLink.style.display = 'none';
+        }
+
+        preview.innerHTML = `
+          <div class="invoice-row"><span class="invoice-key">Invoice ID</span><span>${esc(inv.invoice_id)}</span></div>
+          <div class="invoice-row"><span class="invoice-key">Plan</span><span>${esc(inv.tier_label)} (${inv.seats} seat${inv.seats > 1 ? 's' : ''}, ${inv.months} mo)</span></div>
+          <div class="invoice-row"><span class="invoice-key">Amount</span><span style="color:var(--ok);font-weight:700;">${inv.amount_usdc} ${esc(inv.asset)}</span></div>
+          <div class="invoice-row"><span class="invoice-key">Network</span><span>${esc(inv.network).toUpperCase()} (${esc(inv.token_contract)})</span></div>
+          <div class="invoice-row"><span class="invoice-key">Wallet</span><span>${inv.recipient_wallet ? esc(inv.recipient_wallet) : '<span style="color:var(--warn);">EGRESSGATE_USDC_WALLET not set</span>'}</span></div>
+          <div class="invoice-row"><span class="invoice-key">Memo</span><span>${esc(inv.memo)}</span></div>
+          <div style="margin-top:10px; color:var(--muted); font-family:var(--sans); font-size:12.5px;">${esc(inv.instructions)}</div>
+        `;
+      } catch (err) {
+        preview.innerHTML = `<div style="color:var(--danger);">Error: ${esc(err.message)}</div>`;
+      }
+    });
+
+    document.getElementById('copy-usdc-wallet').addEventListener('click', async () => {
+      if (!lastInvoiceWallet) return;
+      try {
+        await navigator.clipboard.writeText(lastInvoiceWallet);
+        const btn = document.getElementById('copy-usdc-wallet');
+        btn.textContent = 'Wallet Copied';
+        setTimeout(() => { btn.textContent = 'Copy Wallet'; }, 1400);
+      } catch (_) {}
     });
 
     // Initial render
     document.getElementById('scan-input').value = SAMPLE_MALICIOUS;
     refreshControlPlane();
+    loadPricing();
   </script>
 </body>
 </html>

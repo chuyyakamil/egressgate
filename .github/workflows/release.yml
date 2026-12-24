@@ -1,0 +1,131 @@
+name: Release EgressGate Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional tag label for dry-run workflow dispatch"
+        required: false
+        default: "v0.1.0-dev"
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Format, Clippy & Workspace Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run workspace test suite
+        run: cargo test --workspace
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            musl: true
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+            musl: true
+          - target: x86_64-apple-darwin
+            os: macos-15
+            musl: false
+          - target: aarch64-apple-darwin
+            os: macos-15
+            musl: false
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install musl toolchain (Linux)
+        if: ${{ matrix.musl }}
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Install Rust target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build static/portable release binary
+        env:
+          EGRESSGATE_EMBEDDED_PUBLIC_KEY: ${{ secrets.EGRESSGATE_LICENSE_PUBLIC_KEY }}
+        run: |
+          cargo build --release --locked --target "${{ matrix.target }}" --bin egressgate
+
+      - name: Package release archive
+        shell: bash
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          STAGE="dist/egressgate-${TAG}-${TARGET}"
+          mkdir -p "${STAGE}"
+          cp "target/${TARGET}/release/egressgate" "${STAGE}/egressgate"
+          chmod +x "${STAGE}/egressgate"
+          cp README.md egressgate.example.yaml "${STAGE}/"
+          mkdir -p artifacts
+          tar -czf "artifacts/egressgate-${TAG}-${TARGET}.tar.gz" -C dist "egressgate-${TAG}-${TARGET}"
+
+      - name: Upload target archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: egressgate-${{ matrix.target }}
+          path: artifacts/*.tar.gz
+          retention-days: 7
+
+  publish:
+    name: Generate SHA256SUMS & Publish Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS and bundle install.sh
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-files
+          sha256sum *.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+          cp ../install.sh ./install.sh
+
+      - name: Publish GitHub Release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-files/*.tar.gz
+            release-files/SHA256SUMS
+            release-files/install.sh

@@ -791,7 +791,7 @@ impl ScanReport {
                     "driver": {
                         "name": "EgressGate",
                         "version": crate::VERSION,
-                        "informationUri": "https://github.com/chuyyakamil/egressgate",
+                        "informationUri": crate::PRODUCT_URL,
                         "rules": rules
                     }
                 },

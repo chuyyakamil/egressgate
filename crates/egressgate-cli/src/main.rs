@@ -4,6 +4,9 @@ use anyhow::{bail, Context, Result};
 use chrono::Utc;
 use clap::{Parser, Subcommand, ValueEnum};
 use egressgate_core::audit::{verify_jsonl_chain, AuditStore};
+use egressgate_core::license::{
+    inspect_license_status, resolve_public_key, verify_license, LicenseSigningKey,
+};
 use egressgate_core::policy::Policy;
 use egressgate_core::proxy::{start_proxy_listener, ProxyState};
 use egressgate_core::scanner::{scan_path, ScanOptions, Severity};
@@ -72,6 +75,12 @@ enum Commands {
         action: AuditCommands,
     },
 
+    /// Verify and inspect offline Ed25519 Pro/Team license keys (zero phone-home)
+    License {
+        #[command(subcommand)]
+        action: LicenseCommands,
+    },
+
     /// Write a starter egressgate.yaml policy file
     Init {
         /// Destination file path
@@ -93,6 +102,44 @@ enum AuditCommands {
         /// Optional JSONL audit mirror path to verify alongside or instead of SQLite
         #[arg(long)]
         jsonl: Option<PathBuf>,
+        /// Emit machine-readable JSON output
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum LicenseCommands {
+    /// Offline-verify a signed Ed25519 EG1 license key (no network calls)
+    Verify {
+        /// Signed license key token (EG1.<payload>.<signature>)
+        key: String,
+        /// Override Ed25519 public key (64-char hex or base64url)
+        #[arg(long, env = "EGRESSGATE_LICENSE_PUBLIC_KEY")]
+        public_key: Option<String>,
+        /// Emit machine-readable JSON output
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Inspect current local license tier and offline verification status
+    Status {
+        /// Explicit license key (defaults to EGRESSGATE_LICENSE_KEY or config file)
+        #[arg(long, env = "EGRESSGATE_LICENSE_KEY")]
+        key: Option<String>,
+        /// Optional path to license key file
+        #[arg(long)]
+        file: Option<PathBuf>,
+        /// Override Ed25519 public key (64-char hex or base64url)
+        #[arg(long, env = "EGRESSGATE_LICENSE_PUBLIC_KEY")]
+        public_key: Option<String>,
+        /// Emit machine-readable JSON output
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Generate a fresh Ed25519 signing seed & public key pair for self-hosted/studio minting
+    Keygen {
         /// Emit machine-readable JSON output
         #[arg(long)]
         json: bool,
@@ -236,11 +283,13 @@ async fn main() -> Result<()> {
                 None
             };
 
+            let billing = Arc::new(web_server::BillingConfig::from_env());
             let app_state = web_server::AppState {
                 policy: Arc::new(policy),
                 audit,
                 started_at: Utc::now(),
                 proxy_addr,
+                billing,
             };
             let app = web_server::build_router(app_state);
             let listener = TcpListener::bind(&listen)
@@ -302,6 +351,122 @@ async fn main() -> Result<()> {
 
                 if !all_valid {
                     std::process::exit(1);
+                }
+                Ok(())
+            }
+        },
+
+        Commands::License { action } => match action {
+            LicenseCommands::Verify {
+                key,
+                public_key,
+                json,
+            } => {
+                let pk = resolve_public_key(public_key.as_deref())
+                    .context("failed resolving Ed25519 verification public key")?;
+                match verify_license(&key, &pk) {
+                    Ok(verified) => {
+                        if json {
+                            println!("{}", serde_json::to_string_pretty(&verified)?);
+                        } else {
+                            println!(
+                                "[OK] Offline Ed25519 license verified (zero phone-home)\n  Tier:       {}\n  License ID: {}\n  Email:      {}\n  Seats:      {}\n  Issued:     {}\n  Expires:    {} ({} days remaining)\n  Issuer:     {}",
+                                verified.payload.tier.display_name(),
+                                verified.payload.license_id,
+                                verified.payload.email,
+                                verified.payload.seats,
+                                verified.issued_at_iso,
+                                verified.expires_at_iso,
+                                verified.days_remaining,
+                                verified.payload.issuer,
+                            );
+                        }
+                        Ok(())
+                    }
+                    Err(err) => {
+                        if json {
+                            println!(
+                                "{}",
+                                serde_json::to_string_pretty(&serde_json::json!({
+                                    "valid": false,
+                                    "offline_verified": false,
+                                    "error": err.to_string(),
+                                }))?
+                            );
+                        } else {
+                            eprintln!("[INVALID LICENSE] {err}");
+                        }
+                        std::process::exit(1);
+                    }
+                }
+            }
+
+            LicenseCommands::Status {
+                key,
+                file,
+                public_key,
+                json,
+            } => {
+                let pk = resolve_public_key(public_key.as_deref())
+                    .context("failed resolving Ed25519 verification public key")?;
+                let status = inspect_license_status(
+                    key.as_deref(),
+                    file.as_deref(),
+                    &pk,
+                    Utc::now().timestamp(),
+                );
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&status)?);
+                } else if status.active {
+                    println!(
+                        "EgressGate License Status: {} (source: {}, offline_verified: {})",
+                        status.tier_label, status.source, status.offline_verified
+                    );
+                    if let Some(id) = &status.license_id {
+                        println!("  License ID: {id} | Seats: {}", status.seats);
+                    }
+                    if let Some(email) = &status.email_masked {
+                        println!("  Holder:     {email}");
+                    }
+                    if let Some(exp) = &status.expires_at_iso {
+                        println!(
+                            "  Expires:    {exp} ({} days remaining)",
+                            status.days_remaining.unwrap_or(0)
+                        );
+                    }
+                    println!("  Features:   {}", status.features.join(", "));
+                } else {
+                    eprintln!(
+                        "[INVALID LICENSE] source={} error={}",
+                        status.source,
+                        status.error.as_deref().unwrap_or("unknown error")
+                    );
+                }
+
+                if !status.active {
+                    std::process::exit(1);
+                }
+                Ok(())
+            }
+
+            LicenseCommands::Keygen { json } => {
+                let kp = LicenseSigningKey::generate()
+                    .context("failed generating Ed25519 signing keypair")?;
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "algorithm": "Ed25519",
+                            "signing_seed_hex": kp.seed_hex(),
+                            "public_key_hex": kp.public_key_hex(),
+                            "env_signing_key": "EGRESSGATE_LICENSE_SIGNING_KEY",
+                            "env_public_key": "EGRESSGATE_LICENSE_PUBLIC_KEY",
+                        }))?
+                    );
+                } else {
+                    println!("Generated Ed25519 License Keypair (keep signing seed SECRET):");
+                    println!("  EGRESSGATE_LICENSE_SIGNING_KEY={}", kp.seed_hex());
+                    println!("  EGRESSGATE_LICENSE_PUBLIC_KEY={}", kp.public_key_hex());
                 }
                 Ok(())
             }

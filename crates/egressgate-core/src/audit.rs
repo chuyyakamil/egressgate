@@ -62,6 +62,35 @@ pub struct AgentSpendSnapshot {
     pub updated_at: String,
 }
 
+#[derive(Debug, Clone)]
+pub struct BillingEventInput<'a> {
+    pub event_id: &'a str,
+    pub provider: &'a str,
+    pub event_name: &'a str,
+    pub customer_email: &'a str,
+    pub tier: &'a str,
+    pub seats: u32,
+    pub license_id: &'a str,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct BillingEventRecord {
+    pub event_id: String,
+    pub provider: String,
+    pub event_name: String,
+    pub customer_email: String,
+    pub tier: String,
+    pub seats: u32,
+    pub license_id: String,
+    pub received_at: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BillingRecordOutcome {
+    Recorded,
+    Duplicate,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ChainVerification {
     pub valid: bool,
@@ -166,6 +195,17 @@ impl AuditStore {
                 request_count INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT NOT NULL,
                 PRIMARY KEY (day, agent_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS billing_events (
+                event_id TEXT PRIMARY KEY,
+                provider TEXT NOT NULL,
+                event_name TEXT NOT NULL,
+                customer_email TEXT NOT NULL,
+                tier TEXT NOT NULL,
+                seats INTEGER NOT NULL,
+                license_id TEXT NOT NULL,
+                received_at TEXT NOT NULL
             );
             ",
         )?;
@@ -362,6 +402,68 @@ impl AuditStore {
         Ok(out)
     }
 
+    /// Atomically records a processed billing webhook event for replay protection.
+    /// Returns `Ok(BillingRecordOutcome::Duplicate)` if `event_id` was already processed.
+    pub fn record_billing_event(
+        &self,
+        input: BillingEventInput<'_>,
+    ) -> Result<BillingRecordOutcome, AuditError> {
+        let now = Utc::now().to_rfc3339();
+        let mut conn = self.conn.lock().expect("audit db mutex poisoned");
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let inserted = tx.execute(
+            "INSERT OR IGNORE INTO billing_events (
+                event_id, provider, event_name, customer_email, tier, seats, license_id, received_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                input.event_id,
+                input.provider,
+                input.event_name,
+                input.customer_email,
+                input.tier,
+                input.seats as i64,
+                input.license_id,
+                now
+            ],
+        )?;
+        tx.commit()?;
+        if inserted == 0 {
+            Ok(BillingRecordOutcome::Duplicate)
+        } else {
+            Ok(BillingRecordOutcome::Recorded)
+        }
+    }
+
+    pub fn recent_billing_events(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<BillingEventRecord>, AuditError> {
+        let conn = self.conn.lock().expect("audit db mutex poisoned");
+        let mut stmt = conn.prepare(
+            "SELECT event_id, provider, event_name, customer_email, tier, seats, license_id, received_at
+             FROM billing_events
+             ORDER BY received_at DESC
+             LIMIT ?1",
+        )?;
+        let rows = stmt.query_map(params![limit as i64], |row| {
+            Ok(BillingEventRecord {
+                event_id: row.get(0)?,
+                provider: row.get(1)?,
+                event_name: row.get(2)?,
+                customer_email: row.get(3)?,
+                tier: row.get(4)?,
+                seats: row.get::<_, i64>(5)? as u32,
+                license_id: row.get(6)?,
+                received_at: row.get(7)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for r in rows {
+            out.push(r?);
+        }
+        Ok(out)
+    }
+
     pub fn verify_sqlite_chain(&self) -> Result<ChainVerification, AuditError> {
         let conn = self.conn.lock().expect("audit db mutex poisoned");
         let mut stmt = conn.prepare(
@@ -540,5 +642,42 @@ mod tests {
         let tampered_jsonl = verify_jsonl_chain(&jsonl).unwrap();
         assert!(!tampered_jsonl.valid);
         assert_eq!(tampered_jsonl.first_corrupt_seq, Some(1));
+    }
+
+    #[test]
+    fn billing_event_replay_protection_blocks_duplicate_event_ids() {
+        let dir = tempdir().unwrap();
+        let db = dir.path().join("audit.db");
+        let store = AuditStore::open(&db, None).unwrap();
+
+        let first = store
+            .record_billing_event(BillingEventInput {
+                event_id: "ls:order_created:ord_12345",
+                provider: "lemonsqueezy",
+                event_name: "order_created",
+                customer_email: "buyer@example.com",
+                tier: "pro",
+                seats: 1,
+                license_id: "lic_001",
+            })
+            .unwrap();
+        assert_eq!(first, BillingRecordOutcome::Recorded);
+
+        let second = store
+            .record_billing_event(BillingEventInput {
+                event_id: "ls:order_created:ord_12345",
+                provider: "lemonsqueezy",
+                event_name: "order_created",
+                customer_email: "buyer@example.com",
+                tier: "pro",
+                seats: 1,
+                license_id: "lic_002",
+            })
+            .unwrap();
+        assert_eq!(second, BillingRecordOutcome::Duplicate);
+
+        let events = store.recent_billing_events(10).unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].license_id, "lic_001");
     }
 }
