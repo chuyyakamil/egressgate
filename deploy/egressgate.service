@@ -1,0 +1,44 @@
+[Unit]
+Description=EgressGate Control Plane & Zero-Secret Agent Egress Firewall
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=egressgate
+ConfigurationDirectory=egressgate
+RuntimeDirectory=egressgate
+WorkingDirectory=/var/lib/egressgate
+Environment=RUST_LOG=info,egressgate=info
+EnvironmentFile=-/etc/egressgate/secrets.env
+ExecStart=/usr/local/bin/egressgate serve \
+  --listen 127.0.0.1:8080 \
+  --config /etc/egressgate/egressgate.yaml
+Restart=always
+RestartSec=3
+
+# Resource envelope for single-VPS deployment (<180 MB RAM)
+MemoryMax=180M
+MemoryHigh=140M
+CPUQuota=50%
+TasksMax=64
+
+# Kernel & filesystem hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

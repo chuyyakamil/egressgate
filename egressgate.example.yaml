@@ -1,0 +1,62 @@
+# EgressGate Policy Configuration
+# Run with: egressgate proxy --config egressgate.example.yaml
+# Agents NEVER receive real API keys — only dummy placeholders + proxy URL.
+
+listen_addr: "127.0.0.1:8899"
+audit_db: "./egressgate-audit.db"
+audit_jsonl: "./egressgate-audit.jsonl"
+
+# Default-deny outbound host allowlist (supports exact hosts and "*.domain.tld")
+allow_hosts:
+  - "api.anthropic.com"
+  - "api.openai.com"
+  - "generativelanguage.googleapis.com"
+  - "api.github.com"
+  - "github.com"
+  - "registry.npmjs.org"
+  - "pypi.org"
+  - "files.pythonhosted.org"
+  - "crates.io"
+  - "static.crates.io"
+
+# Host-bound JIT credential injection:
+# Real keys are read from host environment variables and injected ONLY when
+# the destination host, HTTP method, and path prefix strictly match.
+secret_bindings:
+  - host: "api.anthropic.com"
+    header_name: "x-api-key"
+    header_prefix: ""
+    secret_env: "HOST_ANTHROPIC_API_KEY"
+    allowed_methods: ["POST"]
+    allowed_path_prefixes: ["/v1/messages", "/v1/complete"]
+  - host: "api.openai.com"
+    header_name: "authorization"
+    header_prefix: "Bearer "
+    secret_env: "HOST_OPENAI_API_KEY"
+    allowed_methods: ["POST", "GET"]
+    allowed_path_prefixes: ["/v1/chat/completions", "/v1/responses", "/v1/models"]
+  - host: "api.github.com"
+    header_name: "authorization"
+    header_prefix: "Bearer "
+    secret_env: "HOST_GITHUB_TOKEN"
+    allowed_methods: ["GET", "POST", "PATCH"]
+    allowed_path_prefixes: ["/repos/"]
+
+# Per-agent daily USD spend ceilings (HTTP 429 Budget Exceeded when tripped)
+agent_budgets:
+  default:
+    daily_usd_cap: 15.00
+    warn_threshold_pct: 80.0
+  ci-pr-bot:
+    daily_usd_cap: 5.00
+    warn_threshold_pct: 75.0
+  coding-agent-01:
+    daily_usd_cap: 25.00
+    warn_threshold_pct: 80.0
+
+# Optional alert webhook / Telegram bot hook (disabled unless configured)
+alerts:
+  enabled: false
+  webhook_url: ""
+  telegram_bot_token_env: "EGRESSGATE_TELEGRAM_BOT_TOKEN"
+  telegram_chat_id: ""
