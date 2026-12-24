@@ -18,8 +18,8 @@ const SIGNING_DOMAIN_SEPARATOR: &str = "egressgate-license-v1:";
 /// and operators can override at runtime via `EGRESSGATE_LICENSE_PUBLIC_KEY`.
 pub const DEFAULT_STUDIO_PUBLIC_KEY_HEX: &str = match option_env!("EGRESSGATE_EMBEDDED_PUBLIC_KEY")
 {
-    Some(k) => k,
-    None => "d83f9d717d1e86f03c574e2d43fb13ebcaffed024b92d73897b81c5b3f78dc48",
+    Some(k) if !k.is_empty() => k,
+    _ => "d83f9d717d1e86f03c574e2d43fb13ebcaffed024b92d73897b81c5b3f78dc48",
 };
 
 /// Maximum clock skew tolerated for `issued_at` in the future (5 minutes).

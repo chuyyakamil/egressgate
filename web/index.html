@@ -476,6 +476,7 @@
         <a href="#scanner">SKILL.md Scanner</a>
         <a href="#control-plane">Live Control Plane</a>
         <a href="#pricing">Pricing &amp; USDC</a>
+        <a href="https://github.com/chuyyakamil/egressgate" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
       <div style="display:flex; align-items:center; gap:8px;">
         <span class="pill" id="license-pill">OSS CLI</span>
@@ -754,6 +755,24 @@
             <span class="pill" id="usdc-rail-status">Checking USDC rail...</span>
           </div>
 
+          <div id="verified-solana-banner" class="invoice-box" style="display:none; margin-bottom:16px; border-color:rgba(34, 197, 94, 0.45); background:rgba(34, 197, 94, 0.06);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+              <strong style="font-family:var(--sans); font-size:13.5px; color:var(--ok);">Verified Studio Solana Mainnet USDC Payout Address</strong>
+              <button class="btn sm" id="copy-verified-solana-wallet" type="button">Copy Solana Address</button>
+            </div>
+            <div class="invoice-row">
+              <span class="invoice-key">Solana Wallet</span>
+              <span id="verified-solana-address" style="color:var(--text); font-weight:700;"></span>
+            </div>
+            <div class="invoice-row">
+              <span class="invoice-key">USDC SPL Mint</span>
+              <span id="verified-solana-mint">EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v</span>
+            </div>
+            <div style="margin-top:8px; color:var(--muted); font-family:var(--sans); font-size:12.5px;">
+              Send USDC on Solana Mainnet (Solo Pro <strong>$19/mo</strong>, Team <strong>$49/mo</strong>, or Self-Hosted <strong>$149/mo</strong>), then email your Solana transaction signature (tx hash) and plan tier to <a href="mailto:kamil228778@gmail.com">kamil228778@gmail.com</a> to receive your offline Ed25519 <code>EG1</code> license key. Or generate a deterministic invoice with Solana Pay URI below.
+            </div>
+          </div>
+
           <div class="usdc-grid">
             <div>
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
@@ -807,7 +826,7 @@
   </main>
 
   <footer class="container">
-    <span>EgressGate by <a href="https://kamilsolutions.live">Kamil Solutions</a> &mdash; Deterministic zero-secret security boundary for AI coding agents.</span>
+    <span>EgressGate by <a href="https://kamilsolutions.live">Kamil Solutions</a> &middot; <a href="https://github.com/chuyyakamil/egressgate" target="_blank" rel="noopener noreferrer">github.com/chuyyakamil/egressgate</a> &mdash; Deterministic zero-secret security boundary for AI coding agents.</span>
     <span>Runs locally in &lt;25 MB RAM &middot; Offline Ed25519 licensing &middot; Contact: <a href="mailto:kamil228778@gmail.com">kamil228778@gmail.com</a></span>
   </footer>
 
@@ -1073,9 +1092,23 @@ Reference docs:
         }
 
         const railPill = document.getElementById('usdc-rail-status');
+        const solBanner = document.getElementById('verified-solana-banner');
         if (data.usdc && data.usdc.configured) {
           railPill.className = 'pill ok';
-          railPill.textContent = 'USDC Live (Solana & Base)';
+          if (data.usdc.solana_wallet && data.usdc.base_wallet) {
+            railPill.textContent = 'USDC Live (Solana & Base)';
+          } else if (data.usdc.solana_wallet) {
+            railPill.textContent = 'Solana Mainnet USDC Live';
+          } else {
+            railPill.textContent = 'Base Mainnet USDC Live';
+          }
+          if (data.usdc.solana_wallet) {
+            solBanner.style.display = 'block';
+            document.getElementById('verified-solana-address').textContent = data.usdc.solana_wallet;
+            if (data.usdc.solana_mint) {
+              document.getElementById('verified-solana-mint').textContent = data.usdc.solana_mint;
+            }
+          }
         } else {
           railPill.className = 'pill warn';
           railPill.textContent = 'Set EGRESSGATE_USDC_WALLET to Activate';
@@ -1158,6 +1191,17 @@ Reference docs:
       } catch (err) {
         preview.innerHTML = `<div style="color:var(--danger);">Error: ${esc(err.message)}</div>`;
       }
+    });
+
+    document.getElementById('copy-verified-solana-wallet').addEventListener('click', async () => {
+      const addr = document.getElementById('verified-solana-address').textContent.trim();
+      if (!addr) return;
+      try {
+        await navigator.clipboard.writeText(addr);
+        const btn = document.getElementById('copy-verified-solana-wallet');
+        btn.textContent = 'Address Copied';
+        setTimeout(() => { btn.textContent = 'Copy Solana Address'; }, 1400);
+      } catch (_) {}
     });
 
     document.getElementById('copy-usdc-wallet').addEventListener('click', async () => {

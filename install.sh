@@ -5,7 +5,7 @@ set -eu
 
 REPO="${EGRESSGATE_REPO:-chuyyakamil/egressgate}"
 VERSION="${EGRESSGATE_VERSION:-latest}"
-INSTALL_DIR="${EGRESSGATE_INSTALL_DIR:-}"
+INSTALL_DIR="${EGRESSGATE_INSTALL_DIR:-${PREFIX:+${PREFIX}/bin}}"
 
 log() {
   printf '%s\n' "$*" >&2
@@ -92,7 +92,9 @@ main() {
 
   log "Downloading EgressGate ${tag} (${target})..."
   curl -fsSL "${base_url}/${archive}" -o "${tmpdir}/${archive}"
-  curl -fsSL "${base_url}/SHA256SUMS" -o "${tmpdir}/SHA256SUMS"
+  if ! curl -fsSL "${base_url}/SHA256SUMS.txt" -o "${tmpdir}/SHA256SUMS" 2>/dev/null; then
+    curl -fsSL "${base_url}/SHA256SUMS" -o "${tmpdir}/SHA256SUMS"
+  fi
 
   expected="$(awk -v f="$archive" '$2 == f || $2 == "*" f {print $1}' "${tmpdir}/SHA256SUMS" | head -n 1)"
   if [ -z "$expected" ]; then

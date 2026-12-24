@@ -69,14 +69,16 @@ impl BillingConfig {
 
     pub fn wallet_for_network(&self, network: &str) -> Option<&str> {
         match network.trim().to_ascii_lowercase().as_str() {
-            "base" | "base-mainnet" | "evm" => self
-                .usdc_base_wallet
-                .as_deref()
-                .or(self.usdc_wallet.as_deref()),
-            _ => self
-                .usdc_solana_wallet
-                .as_deref()
-                .or(self.usdc_wallet.as_deref()),
+            "base" | "base-mainnet" | "evm" => self.usdc_base_wallet.as_deref().or_else(|| {
+                self.usdc_wallet
+                    .as_deref()
+                    .filter(|w| w.starts_with("0x") || w.starts_with("0X"))
+            }),
+            _ => self.usdc_solana_wallet.as_deref().or_else(|| {
+                self.usdc_wallet
+                    .as_deref()
+                    .filter(|w| !(w.starts_with("0x") || w.starts_with("0X")))
+            }),
         }
     }
 
@@ -691,7 +693,7 @@ mod tests {
                 header_name: "x-api-key".into(),
                 header_prefix: "".into(),
                 secret_env: None,
-                secret_value: Some("sk-ant-SUPER-SECRET-VALUE-999".into()),
+                secret_value: Some("sk-ant-dummy_test_secret_999".into()),
                 allowed_methods: vec!["POST".into()],
                 allowed_path_prefixes: vec!["/v1/messages".into()],
             }],
@@ -782,6 +784,7 @@ mod tests {
         )
         .unwrap();
         assert!(sh.starts_with("#!/bin/sh"));
+        assert!(sh.contains("chuyyakamil/egressgate"));
         assert!(sh.contains("SHA256SUMS"));
     }
 
@@ -881,7 +884,7 @@ mod tests {
                 .to_vec(),
         )
         .unwrap();
-        assert!(!text.contains("SUPER-SECRET-VALUE-999"));
+        assert!(!text.contains("dummy_test_secret_999"));
         assert!(text.contains("\"secret_configured\":true"));
     }
 
@@ -1158,6 +1161,11 @@ mod tests {
                 .unwrap();
         assert_eq!(pricing_json["studio"]["name"], "Kamil Solutions");
         assert_eq!(pricing_json["usdc"]["configured"], true);
+        assert_eq!(
+            pricing_json["usdc"]["solana_wallet"],
+            "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin"
+        );
+        assert!(pricing_json["usdc"]["base_wallet"].is_null());
         assert_eq!(pricing_json["plans"].as_array().unwrap().len(), 4);
 
         let inv_resp = app

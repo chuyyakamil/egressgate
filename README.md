@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: chuyyakamil/egressgate@v1
+      - uses: chuyyakamil/egressgate@v0.1.0
         with:
           path: .
           fail-on: high
