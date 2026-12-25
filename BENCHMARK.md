@@ -13,7 +13,8 @@ The scanner flagged 59 of 201 public agent files, and most of those flags are on
 
 | Measurement | Result |
 | :--- | ---: |
-| Release binary | 14.6 MB |
+| Shipped static musl release binary (stripped, Linux x86-64) | 11.2 MiB |
+| Unstripped glibc local build used for timing runs | 14.6 MB |
 | Resident memory, `serve`, idle | 9.6 MB (VmRSS) |
 | Resident memory after the full run | 15.6 MB (VmRSS) |
 | `POST /api/scan`, p50 / p95 / max | 0.25 / 0.77 / 2.27 ms |

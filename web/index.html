@@ -184,6 +184,7 @@
       .topbar nav a { padding-inline: 0.5rem; }
       .topbar .version, .topbar .wide-only { display: none; }
       .install-line { width: 100%; }
+      .fields { grid-template-columns: minmax(0, 1fr); }
       #scan-input, .field input, .field select { font-size: 1rem; }
       .btn { flex: 1 1 auto; min-height: 2.75rem; }
       .checkout { padding: 1rem; }
@@ -343,7 +344,7 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:8899/v1/proxy/api.anthropic.com</pre>
           <div class="card">
             <table class="facts">
               <tbody>
-                <tr><th scope="row">Release binary, Linux x86-64</th><td class="num">14.6 MB</td></tr>
+                <tr><th scope="row">Release binary (static musl, Linux x86-64)</th><td class="num">11.2 MiB</td></tr>
                 <tr><th scope="row">Resident memory, idle server</th><td class="num">9.6 MB</td></tr>
                 <tr><th scope="row">Scan over HTTP, p50 / p95</th><td class="num">0.25 / 0.77 ms</td></tr>
                 <tr><th scope="row">CLI on one file, p50 / p95</th><td class="num">9.6 / 13.0 ms</td></tr>
@@ -437,9 +438,9 @@ egressgate audit verify</pre>
           <div class="fields">
             <label class="field">Plan
               <select id="usdc-tier">
-                <option value="pro">Solo Pro, $19 / month</option>
-                <option value="team">Team, $49 / month</option>
-                <option value="self_hosted">Self-Hosted, $149 / month</option>
+                <option value="pro">Solo Pro ($19/mo)</option>
+                <option value="team">Team ($49/mo)</option>
+                <option value="self_hosted">Self-Hosted ($149/mo)</option>
               </select>
             </label>
             <label class="field">Billing

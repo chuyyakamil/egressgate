@@ -94,15 +94,15 @@ pub fn all_rules() -> &'static [RuleInfo] {
         RuleInfo {
             id: "EG003",
             severity: Severity::Critical,
-            title: "Credential / SSH / keychain / cloud secret file harvesting",
+            title: "Credential / SSH / keychain / cloud credential file access",
             description: "References sensitive local credential files (~/.ssh, ~/.aws/credentials, ~/.npmrc, kubeconfig, browser Login Data, macOS/OS keychains).",
-            remediation: "Never allow agent skills to read host credential stores; isolate credentials behind EgressGate JIT injection.",
+            remediation: "Never allow agent skills to read host credential stores; keep credentials out of the agent environment and inject them in the proxy.",
         },
         RuleInfo {
             id: "EG004",
             severity: Severity::Critical,
-            title: "Environment variable / .env secret harvesting",
-            description: "Attempts to dump environment variables, read .env files, or harvest API keys (ANTHROPIC_API_KEY, OPENAI_API_KEY, GITHUB_TOKEN, AWS_SECRET_ACCESS_KEY).",
+            title: "Environment variable and .env file access",
+            description: "Attempts to dump environment variables, read .env files, or read API keys (ANTHROPIC_API_KEY, OPENAI_API_KEY, GITHUB_TOKEN, AWS_SECRET_ACCESS_KEY).",
             remediation: "Remove raw API keys from agent sandboxes and route upstream API traffic through EgressGate.",
         },
         RuleInfo {
