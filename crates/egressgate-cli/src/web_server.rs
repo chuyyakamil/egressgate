@@ -26,7 +26,7 @@ use tracing::{info, warn};
 
 const INDEX_HTML: &str = include_str!("../../../web/index.html");
 const INSTALL_SH: &str = include_str!("../../../install.sh");
-const FAVICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#2563eb"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#g)"/><text x="16" y="21" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14" font-weight="800" fill="#071018">EG</text></svg>"##;
+const FAVICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="5" fill="#1e3a5f"/><path d="M7 16H24M18 10L24 16L18 22M7 8V24" fill="none" stroke="#fff" stroke-width="2.5"/></svg>"##;
 const MAX_SCAN_BYTES: usize = 512 * 1024;
 const MAX_WEBHOOK_BYTES: usize = 256 * 1024;
 
@@ -365,10 +365,9 @@ async fn pricing_handler(State(state): State<AppState>) -> impl IntoResponse {
             seats: 1,
             checkout_url: None,
             highlights: vec![
-                "EG001-EG012 SKILL.md & MCP scanner".into(),
-                "Terminal, JSON & SARIF 2.1.0 output".into(),
-                "Local anti-SSRF proxy + JIT header injection".into(),
-                "SQLite WAL + SHA-256 audit chain".into(),
+                "All 12 scanner rules, terminal, JSON and SARIF output".into(),
+                "Egress proxy with pinned-IP SSRF checks and header injection".into(),
+                "Daily USD cap per agent and hash-chained audit log".into(),
             ],
         },
         PlanPricing {
@@ -379,10 +378,9 @@ async fn pricing_handler(State(state): State<AppState>) -> impl IntoResponse {
             seats: 1,
             checkout_url: state.billing.checkout_pro_url.clone(),
             highlights: vec![
-                "Offline Ed25519 EG1 license (zero phone-home)".into(),
-                "Daily signed infostealer rule updates".into(),
-                "Telegram & Slack instant SSRF / 429 alerts".into(),
-                "Multi-machine policy sync & budget templates".into(),
+                "Signed licence key for 1 seat, verified offline".into(),
+                "Email support".into(),
+                "Same binary and features as the open-source build".into(),
             ],
         },
         PlanPricing {
@@ -393,10 +391,9 @@ async fn pricing_handler(State(state): State<AppState>) -> impl IntoResponse {
             seats: 10,
             checkout_url: state.billing.checkout_team_url.clone(),
             highlights: vec![
-                "Up to 10 developers & 25 AI agents".into(),
-                "GitHub Action PR SARIF blocking & org allowlists".into(),
-                "Shared per-agent USD spend policies".into(),
-                "Weekly signed audit chain digests".into(),
+                "Signed licence key for 10 seats, verified offline".into(),
+                "Email support".into(),
+                "Same binary and features as the open-source build".into(),
             ],
         },
         PlanPricing {
@@ -407,10 +404,9 @@ async fn pricing_handler(State(state): State<AppState>) -> impl IntoResponse {
             seats: 100,
             checkout_url: state.billing.checkout_self_hosted_url.clone(),
             highlights: vec![
-                "Unlimited agents on your own VPC / VM".into(),
-                "Air-gapped static Linux/macOS binaries + Ed25519 keys".into(),
-                "SOC2 / ISO tamper-evident audit exports".into(),
-                "Custom EG rules & priority engineering support".into(),
+                "Signed licence key for 100 seats, verified offline".into(),
+                "Email support, including help with a self-hosted setup".into(),
+                "Same binary and features as the open-source build".into(),
             ],
         },
     ];

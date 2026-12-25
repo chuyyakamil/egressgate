@@ -1,6 +1,6 @@
 # EgressGate Policy Configuration
 # Run with: egressgate proxy --config egressgate.example.yaml
-# Agents NEVER receive real API keys — only dummy placeholders + proxy URL.
+# Agents NEVER receive real API keys, only placeholders + proxy URL.
 
 listen_addr: "127.0.0.1:8899"
 audit_db: "./egressgate-audit.db"
@@ -54,7 +54,7 @@ agent_budgets:
     daily_usd_cap: 25.00
     warn_threshold_pct: 80.0
 
-# Optional alert webhook / Telegram bot hook (disabled unless configured)
+# Alerts are only written to the log in 0.1.0; nothing is sent to these targets yet.
 alerts:
   enabled: false
   webhook_url: ""

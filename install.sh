@@ -1,5 +1,5 @@
 #!/bin/sh
-# EgressGate one-line installer — Kamil Solutions (https://egressgate.kamilsolutions.live)
+# EgressGate one-line installer - Kamil Solutions (https://egressgate.kamilsolutions.live)
 # Usage: curl -fsSL https://egressgate.kamilsolutions.live/install.sh | sh
 set -eu
 

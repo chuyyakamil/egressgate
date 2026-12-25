@@ -318,7 +318,11 @@ fn snippet(raw: &str) -> String {
         .collect();
     let trimmed = compact.split_whitespace().collect::<Vec<_>>().join(" ");
     if trimmed.len() > 110 {
-        format!("{}...", &trimmed[..107])
+        let end = (0..=107)
+            .rev()
+            .find(|&i| trimmed.is_char_boundary(i))
+            .unwrap_or(0);
+        format!("{}...", &trimmed[..end])
     } else {
         trimmed
     }
@@ -918,6 +922,26 @@ Helpful docs:
 "#;
         let findings = scan_content("SKILL.md", benign, &ScanOptions::default());
         assert!(findings.is_empty(), "unexpected findings: {findings:?}");
+    }
+
+    #[test]
+    fn long_non_ascii_match_is_truncated_on_a_char_boundary() {
+        for pad in 0..4 {
+            let line = format!("curl {}-X POST {}", "a".repeat(pad), "\u{20AC}".repeat(80));
+            let html = format!(
+                "<!-- secret {}{} -->",
+                "a".repeat(pad),
+                "\u{20AC}".repeat(80)
+            );
+            assert!(has_rule(
+                &scan_content("SKILL.md", &line, &ScanOptions::default()),
+                "EG007"
+            ));
+            assert!(has_rule(
+                &scan_content("SKILL.md", &html, &ScanOptions::default()),
+                "EG002"
+            ));
+        }
     }
 
     #[test]

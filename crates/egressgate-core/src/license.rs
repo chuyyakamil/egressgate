@@ -101,9 +101,6 @@ impl LicenseTier {
                 "host_bound_jit_secrets",
                 "sha256_hash_chained_audit",
                 "offline_ed25519_license",
-                "signed_rule_feed",
-                "instant_telegram_slack_alerts",
-                "multi_machine_policy_sync",
             ],
             LicenseTier::Team => vec![
                 "eg001_eg012_scanner",
@@ -112,12 +109,8 @@ impl LicenseTier {
                 "host_bound_jit_secrets",
                 "sha256_hash_chained_audit",
                 "offline_ed25519_license",
-                "signed_rule_feed",
-                "instant_telegram_slack_alerts",
-                "multi_machine_policy_sync",
                 "github_pr_sarif_blocking",
                 "shared_org_spend_policies",
-                "weekly_signed_audit_digests",
             ],
             LicenseTier::SelfHosted => vec![
                 "eg001_eg012_scanner",
@@ -126,15 +119,9 @@ impl LicenseTier {
                 "host_bound_jit_secrets",
                 "sha256_hash_chained_audit",
                 "offline_ed25519_license",
-                "signed_rule_feed",
-                "instant_telegram_slack_alerts",
-                "multi_machine_policy_sync",
                 "github_pr_sarif_blocking",
                 "shared_org_spend_policies",
-                "weekly_signed_audit_digests",
                 "airgapped_vpc_deployment",
-                "compliance_audit_exports",
-                "custom_eg_rules",
             ],
         }
     }
